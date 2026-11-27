@@ -1,4 +1,4 @@
-import requests, time, os, urllib.parse
+import requests, time, os, urllib.parse, re
 TOKEN = os.environ.get("TOKEN")
 BASE = f"https://api.telegram.org/bot{TOKEN}"
 print("البوت شغال...")
@@ -8,8 +8,9 @@ user_data = {}
 
 MENU = [
     [{"text":"🤖 ذكاء اصطناعي","callback_data":"ai"}],
+    [{"text":"☕ استراحة - راحه ووناسه 🔥","callback_data":"rest"}],
     [{"text":"🎵 اغاني - اي فنان","callback_data":"music"}, {"text":"🎬 افلام","callback_data":"movies"}],
-    [{"text":"🎌 انمي - ملخص مقسم","callback_data":"anime"}, {"text":"📺 ملخصات انمي","callback_data":"anime_summary"}],
+    [{"text":"🎌 انمي - ملخصات فيديو دبل الدبل","callback_data":"anime"}, {"text":"📺 ملخصات انمي فيديو","callback_data":"anime_summary"}],
     [{"text":"📖 قرآن","callback_data":"quran"}, {"text":"🕌 اذكار","callback_data":"azkar"}],
     [{"text":"🌤️ طقس","callback_data":"weather"}, {"text":"📰 اخبار","callback_data":"news"}],
     [{"text":"✨ زخرفة","callback_data":"zakhrafa"}, {"text":"🔊 نص لصوت","callback_data":"voice"}],
@@ -44,10 +45,11 @@ MENU = [
 
 PROMPTS = {
 "ai":"🤖 ذكاء اصطناعي - دبل معلومات!\n\nاسألني على اي شي!",
+"rest":"☕ استراحة - اهلا فيك! 🔥🔥\n\nهنا ترتاح وتنبسط! فيه كل شي حلو!\n\nاكتب اي شي:\n🎵 اغنية - اكتب اسم فنان\n😂 نكتة - اكتب نكتة\n🎮 لعبة - اكتب لعبة\n📚 قصة - اكتب قصة\n🎬 فيلم - اكتب فيلم\n🎌 انمي - اكتب انمي\n\nاو اكتب: وناسني - واجيب لك كل شي دفعة وحدة!",
 "music":"🎵 اغاني!\n\nاكتب اسم اي فنان!",
 "movies":"🎬 افلام!\n\nاكتب اسم اي فيلم! بالعربي او انجليزي!",
-"anime":"🎌 انمي!\n\nاكتب اسم اي انمي! مثلا: ون بيس، ناروتو، دراغون بول",
-"anime_summary":"📺 ملخصات انمي!\n\nاكتب اسم اي انمي واجيب لك ملخصه مقسم اجزاء!",
+"anime":"🎌 انمي - ملخصات فيديو دبل الدبل! 🔥\n\nاكتب اسم اي انمي! مثلا: ون بيس، ناروتو، دراغون بول\n\nبجيب لك 10 فيديوهات ملخصات!",
+"anime_summary":"📺 ملخصات انمي فيديو دبل الدبل! 🔥\n\nاكتب اسم اي انمي واجيب لك 10 فيديوهات ملخصات!",
 "quran":"📖 قرآن!\n\nاكتب اسم اي سورة!",
 "azkar":"🕌 اذكار!\n\nاكتب اي ذكر تريد!",
 "weather":"🌤️ طقس!\n\nاكتب اسم اي مدينة!",
@@ -133,6 +135,44 @@ def real_ai(q):
     return f"🤖 سؤالك: {q}\n\nاكتب سؤالك بشكل اوضح!"
 
 def ask_anything(cid, cat, query):
+    # ===== استراحة - فيه كل شي حلو =====
+    if cat=="rest":
+        q = query.strip().lower()
+        if q in ["وناسني", "وناسة", "استراحة", "زهقان", "طفشان", "ملل", ""]:
+            send(cid, "☕ استراحة! بونسك دبل الدبل! 🔥\n\nانتظر! بجيب لك كل شي حلو دفعة وحدة!")
+            joke = real_ai("اعطيني نكتة يمنية مضحكة جدا جدا")
+            send(cid, f"😂 نكتة الاستراحة:\n\n{joke}")
+            time.sleep(1)
+            story = real_ai("اعطيني قصة قصيرة حلوة وممتعة للاستراحة")
+            send(cid, f"📚 قصة الاستراحة:\n\n{story[:2000]}")
+            time.sleep(1)
+            send(cid, "🎯 تحدي الاستراحة:\n\nاكتب رقم من 1 الى 10 بسرعة!\nلو جبت 7 انت محظوظ اليوم! 😂")
+            time.sleep(1)
+            kb_rest = [
+                [{"text":"🎵 اغنية تروقك","callback_data":"music"}, {"text":"🎬 فيلم حلو","callback_data":"movies"}],
+                [{"text":"🎌 انمي ملخص فيديو","callback_data":"anime"}, {"text":"😂 نكتة ثانية","callback_data":"joke"}],
+                [{"text":"🎮 لعبة","callback_data":"games"}, {"text":"📚 قصة ثانية","callback_data":"stories"}],
+                [{"text":"🔙 القائمة الرئيسية","callback_data":"back"}],
+            ]
+            send(cid, "☕ استراحة - اختر وش تبغى بعد؟ كل شي هنا حلو! 👇", kb_rest)
+            return
+        if "اغنية" in q or "اغاني" in q:
+            ask_anything(cid, "music", query.replace("اغنية","").strip() or "عمرو دياب")
+            return
+        if "نكتة" in q or "نكت" in q:
+            ans = real_ai("نكتة مضحكة جدا")
+            send(cid, f"😂 نكتة:\n\n{ans}")
+            return
+        if "فيلم" in q or "فلم" in q:
+            ask_anything(cid, "movies", query.replace("فيلم","").replace("فلم","").strip() or "باتمان")
+            return
+        if "انمي" in q:
+            ask_anything(cid, "anime", query.replace("انمي","").strip() or "ون بيس")
+            return
+        ans = real_ai(f"استراحة : {query} - اعطيني شي ممتع وحلو ووناسة عن {query}")
+        send(cid, f"☕ استراحة - {query}\n\n{ans}")
+        return
+
     # ===== اغاني =====
     if cat=="music":
         send(cid, f"🔍 جاري البحث عن اغاني: {query}...")
@@ -223,20 +263,22 @@ def ask_anything(cid, cat, query):
         send(cid, f"🎬 فيلم {q}\n\n{ans}")
         return
 
-    # ===== انمي - ملخص واحد مقسم اجزاء ويتبع - بدون روابط =====
+    # ===== انمي - ملخصات فيديو دبل الدبل - فيديو مو كتابة =====
     if cat in ["anime", "anime_summary"]:
         ANIME_MAP = {
             "ون بيس": "One Piece", "ونبيس": "One Piece",
-            "ناروتو": "Naruto",
-            "دراغون بول": "Dragon Ball",
+            "ناروتو": "Naruto", "ناروتو شيبودن": "Naruto Shippuden",
+            "دراغون بول": "Dragon Ball", "دراجون بول": "Dragon Ball",
             "هجوم العمالقة": "Attack on Titan", "اتاك": "Attack on Titan",
-            "ديث نوت": "Death Note",
+            "ديث نوت": "Death Note", "مذكرة الموت": "Death Note",
             "بليتش": "Bleach",
             "كيميتسو": "Demon Slayer", "قاتل الشياطين": "Demon Slayer",
-            "جوجوتسو": "Jujutsu Kaisen",
+            "جوجوتسو": "Jujutsu Kaisen", "جوجوتسو كايسن": "Jujutsu Kaisen",
             "هنتر": "Hunter x Hunter", "القناص": "Hunter x Hunter",
-            "كونان": "Detective Conan",
+            "كونان": "Detective Conan", "المحقق كونان": "Detective Conan",
             "سولو ليفلينج": "Solo Leveling",
+            "تشينسو مان": "Chainsaw Man",
+            "سباي اكس فاميلي": "Spy x Family",
             "طوكيو غول": "Tokyo Ghoul",
             "ون بنش مان": "One Punch Man",
             "بلاك كلوفر": "Black Clover",
@@ -245,17 +287,71 @@ def ask_anything(cid, cat, query):
             "بوكيمون": "Pokemon",
             "كابتن ماجد": "Captain Tsubasa",
             "غراندايزر": "Grendizer",
+            "مازنجر": "Mazinger",
+            "سالي": "Sally",
+            "يوغي": "Yu-Gi-Oh",
+            "بي بليد": "Beyblade",
+            "فرييرن": "Frieren",
+            "ماشل": "Mashle",
+            "موب سايكو": "Mob Psycho",
+            "فول ميتال": "Fullmetal Alchemist",
+            "كايجو": "Kaiju No 8",
+            "دان دادان": "Dandadan",
         }
         q_ar = query.strip()
         q = ANIME_MAP.get(q_ar, q_ar)
-        send(cid, f"🎌 جاري تجهيز ملخص انمي: {q_ar}...\n\nانتظر، بقسمه لك اجزاء! 🔥")
-        ans = real_ai(f"انمي {q_ar} - اكتب ملخص كامل جدا للانمي من البداية للنهاية، قسمه الى 5 اجزاء: الجزء 1 البداية، الجزء 2 الاحداث، الجزء 3 القتالات، الجزء 4 الاسرار، الجزء 5 النهاية. اشرح كل جزء بالتفصيل، ابطاله، ونهايته. لا تختصر ابدا")
-        parts = []
-        for i in range(0, len(ans), 2000):
-            parts.append(ans[i:i+2000])
-        user_data[cid] = {"anime_parts": parts, "anime_name": q_ar, "anime_idx": 0}
-        kb = [[{"text": "التالي ➡️ الجزء 2", "callback_data": "anime_next"}]]
-        send(cid, f"🎌 ملخص انمي {q_ar}\n\n📖 الجزء 1 / {len(parts)}\n\n{parts[0]}", kb)
+        send(cid, f"🎌 جاري تجهيز دبل الدبل ملخصات فيديو: {q_ar}...\n\nبجيب لك 10 فيديوهات! انتظر! 🔥🔥")
+        SEARCHES = [
+            f"ملخص انمي {q_ar} كامل",
+            f"ملخص انمي {q_ar} كامل 3 ساعات",
+            f"ملخص انمي {q_ar} كامل 4 ساعات",
+            f"ملخص انمي {q_ar} مدبلج كامل",
+            f"ملخص انمي {q_ar} الجزء الاول",
+            f"ملخص انمي {q_ar} الجزء الثاني",
+            f"ملخص انمي {q_ar} النهاية",
+            f"ملخص انمي {q_ar} بدون حرق",
+            f"ملخص انمي {q} كامل",
+            f"ملخص انمي {q_ar} سريع",
+        ]
+        TITLES = [
+            "🎬 ملخص كامل",
+            "🎬 ملخص 3 ساعات 🔥",
+            "🎬 ملخص 4 ساعات 🔥🔥",
+            "🎬 ملخص مدبلج كامل",
+            "🎬 ملخص الجزء الاول",
+            "🎬 ملخص الجزء الثاني",
+            "🎬 ملخص النهاية",
+            "🎬 ملخص بدون حرق",
+            "🎬 ملخص انجليزي كامل",
+            "🎬 ملخص سريع",
+        ]
+        all_vids = []
+        try:
+            for si, sq in enumerate(SEARCHES):
+                try:
+                    html = requests.get(f"https://www.youtube.com/results?search_query={urllib.parse.quote(sq)}", headers={"User-Agent":"Mozilla/5.0"}, timeout=15).text
+                    ids = re.findall(r'"videoId":"([^"]+)"', html)
+                    ids = list(dict.fromkeys(ids))
+                    if ids:
+                        all_vids.append({"title": TITLES[si], "vid": ids[0], "search": sq})
+                except: pass
+                time.sleep(0.5)
+        except Exception as e:
+            print(e)
+        if not all_vids:
+            send(cid, f"ما لقيت فيديوهات لـ {q_ar}، جرب اسم ثاني")
+            return
+        user_data[cid] = {"anime_vids": all_vids, "anime_name": q_ar, "anime_idx": 0}
+        for i in range(min(3, len(all_vids))):
+            v = all_vids[i]
+            requests.post(f"{BASE}/sendMessage", json={"chat_id": cid, "text": f"{v['title']} - انمي {q_ar} 🔥\n\nاضغط تشغيل وشاهد 👇\n\nhttps://www.youtube.com/watch?v={v['vid']}"}, timeout=20)
+            time.sleep(1)
+        user_data[cid]["anime_idx"] = 3
+        if len(all_vids) > 3:
+            kb = [[{"text": f"التالي ➡️ باقي {len(all_vids)-3} فيديوهات", "callback_data": "anime_next_video"}]]
+            send(cid, f"✅ ارسلت لك اول 3 فيديوهات!\n\nباقي {len(all_vids)-3} فيديوهات دبل الدبل!\n\nاضغط التالي 👇", kb)
+        else:
+            send(cid, f"✅ خلصت كل ملخصات {q_ar}!", MENU)
         return
 
     # ===== كل الازرار الباقية - دبل معلومات =====
@@ -293,39 +389,4 @@ while True:
                     data=cq["data"]
                     requests.post(f"{BASE}/answerCallbackQuery", json={"callback_query_id":cq["id"],"text":"✅"})
                     if data.startswith("pick_song_"):
-                        idx=int(data.replace("pick_song_",""))
-                        songs=user_data.get(cid,[])
-                        if isinstance(songs, list) and idx < len(songs) and isinstance(songs[idx], dict):
-                            s=songs[idx]
-                            send_audio(cid, s["previewUrl"], f"🎵 {s['trackName']} - {s['artistName']}")
-                    elif data.startswith("pick_movie_"):
-                        idx=int(data.replace("pick_movie_",""))
-                        movies=user_data.get(cid,[])
-                        if isinstance(movies, list) and idx < len(movies) and isinstance(movies[idx], dict):
-                            m=movies[idx]
-                            send(cid, f"🎬 {m['trackName']}\n\nشاهده هنا: {m.get('trackViewUrl','')}")
-                    elif data=="anime_next":
-                        d = user_data.get(cid, {})
-                        parts = d.get("anime_parts", [])
-                        idx = d.get("anime_idx", 0) + 1
-                        name = d.get("anime_name", "الانمي")
-                        if idx < len(parts):
-                            d["anime_idx"] = idx
-                            user_data[cid] = d
-                            if idx + 1 < len(parts):
-                                kb2 = [[{"text": f"التالي ➡️ الجزء {idx+2}", "callback_data": "anime_next"}]]
-                                send(cid, f"🎌 ملخص انمي {name}\n\n📖 الجزء {idx+1} / {len(parts)}\n\n{parts[idx]}", kb2)
-                            else:
-                                send(cid, f"🎌 ملخص انمي {name}\n\n📖 الجزء {idx+1} / {len(parts)} - الاخير ✅\n\n{parts[idx]}")
-                                send(cid, f"✅ خلص ملخص {name} كامل!\n\nتبغى انمي ثاني؟ اكتب /start", MENU)
-                        else:
-                            send(cid, "✅ خلص الملخص!", MENU)
-                    elif data=="back":
-                        user_state[cid]=""
-                        send(cid, "اختر! 👇", MENU)
-                    elif data in PROMPTS:
-                        user_state[cid]=data
-                        send(cid, PROMPTS[data], MENU)
-    except Exception as e:
-        print(e)
-        time.sleep(3)
+                        idx=int(data.replace
