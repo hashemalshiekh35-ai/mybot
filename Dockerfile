@@ -1,8 +1,6 @@
 FROM python:3.11-slim
-RUN apt-get update && apt-get install -y ffmpeg git cmake g++ zlib1g-dev libssl-dev && rm -rf /var/lib/apt/lists/*
-RUN git clone --recursive https://github.com/tdlib/telegram-bot-api.git /telegram-bot-api
-RUN cd /telegram-bot-api && mkdir build && cd build && cmake .. && cmake --build . -- -j4
-RUN cp /telegram-bot-api/build/telegram-bot-api /usr/local/bin/
+RUN apt-get update && apt-get install -y ffmpeg curl && rm -rf /var/lib/apt/lists/*
+RUN curl -L https://github.com/tdlib/telegram-bot-api/releases/download/v8.2/telegram-bot-api -o /usr/local/bin/telegram-bot-api && chmod +x /usr/local/bin/telegram-bot-api
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
