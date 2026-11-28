@@ -5,4 +5,4 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY bot.py .
-CMD telegram-bot-api --api-id=${API_ID} --api-hash=${API_HASH} --local --http-port=8081 > /tmp/api.log 2>&1 & sleep 5 && python bot.py
+CMD sh -c "telegram-bot-api --api-id=${API_ID} --api-hash=${API_HASH} --local --http-port=8081 > /tmp/api.log 2>&1 & echo $! > /tmp/api.pid; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 2; if curl -s http://localhost:8081 > /dev/null; then echo 'API READY'; break; fi; echo waiting-api-$i; cat /tmp/api.log; done; cat /tmp/api.log; python bot.py"
